@@ -1461,24 +1461,16 @@ function openTaskSheet(id){
       })(),
       (()=>{
         // link to a project: the task keeps its date/drawer and shows a colored project badge
-        const on = projExists(t.project) || t.folder==='project';
-        const wrap = h('div',{class:'field'}, h('span',null,'프로젝트'),
-          h('div',{class:'chips'}, h('button',{type:'button', class:'chip plain', 'aria-pressed':String(on), onclick:()=>{
-            saveTitle();
-            const cur = S.tasks.get(id);
-            if (on){ putTask({...cur, project:null}); }
-            else if (S.projects.length){ putTask({...cur, project:S.projects[0].id}); }
-            else { putTask({...cur, project:ensureProject('새 프로젝트')}); toast('새 프로젝트를 만들었어요. 이름은 프로젝트 탭에서 바꿀 수 있어요'); }
-            draw();
-          }}, on ? '✓ 프로젝트 표기하기' : '프로젝트 표기하기')));
-        if (on){
-          const sel = h('select',{id:'sheet-proj', 'aria-label':'프로젝트 고르기'}, h('option',{value:'', disabled:true}, '프로젝트 고르기'), S.projects.map(p=>h('option',{value:p.id}, p.name)), h('option',{value:'__new'}, '+ 새 프로젝트 만들기'));
-          sel.value = projExists(t.project) ? t.project : '';
-          const np = h('input',{id:'sheet-newproj', type:'text', placeholder:'새 프로젝트 이름 적고 완료', hidden:true});
-          sel.addEventListener('change', ()=>{ if (sel.value==='__new'){ np.hidden=false; np.focus(); return; } saveTitle(); putTask({...S.tasks.get(id), project:sel.value}); draw(); });
-          np.addEventListener('change', ()=>{ if (np.value.trim()){ saveTitle(); const pid = ensureProject(np.value); putTask({...S.tasks.get(id), project:pid}); draw(); } });
-          wrap.append(sel, np);
-        }
+        const wrap = h('div',{class:'field'}, h('span',null,'프로젝트'));
+        const sel = h('select',{id:'sheet-proj', 'aria-label':'프로젝트 고르기'}, h('option',{value:''}, '없음'), S.projects.map(p=>h('option',{value:p.id}, p.name)), h('option',{value:'__new'}, '+ 새 프로젝트 만들기'));
+        sel.value = projExists(t.project) ? t.project : '';
+        const np = h('input',{id:'sheet-newproj', type:'text', placeholder:'새 프로젝트 이름 적고 완료', hidden:true});
+        sel.addEventListener('change', ()=>{
+          if (sel.value==='__new'){ np.hidden=false; np.focus(); return; }
+          saveTitle(); putTask({...S.tasks.get(id), project: sel.value || null}); draw();
+        });
+        np.addEventListener('change', ()=>{ if (np.value.trim()){ saveTitle(); const pid = ensureProject(np.value); putTask({...S.tasks.get(id), project:pid}); draw(); } });
+        wrap.append(sel, np);
         return wrap;
       })(),
       dueEditor(t, v=>{ saveTitle(); putTask({...S.tasks.get(id), due:v}); draw(); }));
