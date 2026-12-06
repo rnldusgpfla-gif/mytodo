@@ -257,8 +257,9 @@ li.addrow input:focus{outline:none}
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--sheet);width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:10px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));max-height:90%;overflow-y:auto;animation:up .2s ease-out;display:flex;flex-direction:column;gap:16px}
 .sheettop{position:sticky;top:-10px;z-index:3;background:var(--sheet);margin-top:-10px;padding:10px 0 2px;display:grid;grid-template-columns:64px 1fr 64px;align-items:center}
-.sheettop .grab{grid-column:2}
-.sheettop .txtbtn{grid-column:3;justify-self:end;font-size:16px;padding:8px 2px 8px 10px}
+.sheettop .grab{grid-column:2;grid-row:1}
+.sheettop .txtbtn.del{grid-column:1;grid-row:1;justify-self:start;color:var(--star);padding:8px 10px 8px 2px}
+.sheettop .txtbtn{grid-column:3;grid-row:1;justify-self:end;font-size:16px;padding:8px 2px 8px 10px}
 .grab{width:38px;height:5px;border-radius:9px;background:var(--line);margin:0 auto;box-shadow:0 0 0 12px transparent;cursor:grab;flex:none}
 @keyframes up{from{transform:translateY(24px);opacity:.5}to{transform:none;opacity:1}}
 .titlein{display:flex;align-items:center;gap:8px}
@@ -1303,7 +1304,7 @@ function renderRecord(main){
 /* ---------- overlays ---------- */
 let lastFocus = null;
 // top of a bottom sheet: the grab handle plus a 저장 button that stays visible while scrolling
-const sheetTop = (onSave, label='저장') => h('div',{class:'sheettop'}, h('div',{class:'grab'}), h('button',{class:'txtbtn', type:'button', onmousedown:e=>e.preventDefault(), onclick:onSave}, label));   // mousedown: keep the keyboard field focused so the tap isn't lost to a redraw
+const sheetTop = (onSave, label='저장', onDelete) => h('div',{class:'sheettop'}, onDelete ? h('button',{class:'txtbtn del', type:'button', 'aria-label':'삭제', onclick:onDelete}, '삭제') : null, h('div',{class:'grab'}), h('button',{class:'txtbtn', type:'button', onmousedown:e=>e.preventDefault(), onclick:onSave}, label));   // mousedown: keep the keyboard field focused so the tap isn't lost to a redraw
 function openLayer(node, beforeClose, pullSave){
   lastFocus = document.activeElement;
   const layer = document.getElementById('layer'); layer.innerHTML='';
@@ -1404,7 +1405,7 @@ function dueEditor(t, onChange){
 function openTaskSheet(id){
   const sheet = h('div',{class:'sheet', role:'dialog', 'aria-modal':'true', 'aria-label':'할 일 편집'});
   let titleIn, noteIn, memoIn;
-  const top = sheetTop(()=>{ closeLayer(); toast('저장했어요'); });   // kept across redraws so a tap right after typing still lands
+  const top = sheetTop(()=>{ closeLayer(); toast('저장했어요'); }, '저장', ()=>{ document.getElementById('layer')._beforeClose = null; closeLayer(); removeTask(id); });   // kept across redraws so a tap right after typing still lands
   const saveTitle = () => {
     const cur = S.tasks.get(id); const v = titleIn && titleIn.value.trim();
     if (cur && v && v!==cur.title){ putTask({...cur, title:v}); const r = cur.routine && S.routines.get(cur.routine); if (r) putRoutine({...r, title:v}); }
@@ -1513,7 +1514,11 @@ function openRoutineSheet(rid){
   const RK = kindOf(S.routines.get(rid))==='routine', NOUN = RK ? '루틴' : '반복 할 일';
   const sheet = h('div',{class:'sheet', role:'dialog', 'aria-modal':'true', 'aria-label':NOUN});
   let titleIn;
-  const top = sheetTop(()=>{ closeLayer(); toast('저장했어요'); });
+  const top = sheetTop(()=>{ closeLayer(); toast('저장했어요'); }, '저장', ()=>{
+    const before = S.routines.get(rid);
+    dropRoutine(rid); document.getElementById('layer')._beforeClose = null; closeLayer();
+    toast(`${NOUN}을 지웠어요`,'되돌리기',()=>{ putRoutine(before); render(); });
+  });
   const saveTitle = () => { const r = S.routines.get(rid); const v = titleIn && titleIn.value.trim(); if (r && v && v!==r.title) putRoutine({...r, title:v}); };
   const draw = () => {
     const r = S.routines.get(rid); if (!r){ closeLayer(); return; }
