@@ -613,7 +613,7 @@ function addTask(folder, title, extra={}){
   const project = folder==='project' ? (extra.project || null) : null;
   putTask({id:'t'+uid(), title, folder, date, project, star:false, done:false, doneAt:null, carried:0, due:null,
     ...(extra.divider ? {kind:'divider'} : {}),
-    createdAt:Date.now(), order: bottomKey(listOf(folder,{date,project}))});
+    createdAt:Date.now(), order: topKey(listOf(folder,{date,project}))});
   render();
 }
 function dividerLi(t){
@@ -1001,8 +1001,8 @@ function listBlock({id, folder, date, project, items, add=true, liOpts={}}){
       h('button',{class:'adddiv', type:'button', 'aria-label':'구분선 추가', title:'구분선 추가', onclick:()=>{ const v = inp.value.trim(); inp.value=''; addTask(folder, v || '---', {date, project, divider:true}); },
         html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h18"/><path d="M8 7h8M8 17h8" opacity=".35"/></svg>'}));
   }
+  if (addRow) ul.append(addRow);   // add row sits on top; new items land right under it
   open.forEach(t => ul.append(isDivider(t) ? dividerLi(t) : taskLi(t, liOpts)));
-  if (addRow) ul.append(addRow);
   const isDaily = folder==='daily';
   attachGestures(ul, {onSwipe: isDaily ? swipeToNextDay : swipeToToday, swipeLabel: isDaily ? '다음 날로' : '오늘로'});
   frag.append(ul);
