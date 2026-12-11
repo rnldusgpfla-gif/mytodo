@@ -532,7 +532,10 @@ async function flush(key){
 function putTask(t){ S.tasks.set(t.id,t); if (S.mode==='db') write('t:'+t.id, appRef.collection('tasks').doc(t.id), t); else saveLocal(); }
 function dropTask(id){ S.tasks.delete(id); if (S.mode==='db') write('t:'+id, appRef.collection('tasks').doc(id), null); else saveLocal(); }
 function putRoutine(r){ S.routines.set(r.id,r); if (S.mode==='db') write('r:'+r.id, appRef.collection('routines').doc(r.id), r); else saveLocal(); }
-function dropRoutine(id){ S.routines.delete(id); if (S.mode==='db') write('r:'+id, appRef.collection('routines').doc(id), null); else saveLocal(); }
+function dropRoutine(id){
+  // today's/future unfinished copies of this routine go away with it (finished ones stay as history)
+  [...S.tasks.values()].filter(t=>t.routine===id && !t.done).forEach(t=>dropTask(t.id));
+  S.routines.delete(id); if (S.mode==='db') write('r:'+id, appRef.collection('routines').doc(id), null); else saveLocal(); }
 function putApp(){ if (S.mode==='db') write('app', appRef, {projects:S.projects, drawers:S.drawers, meta:S.meta, order:S.order, keywords:S.keywords}); else saveLocal(); }
 
 /* ---------- helpers ---------- */
@@ -717,6 +720,8 @@ const repeatsOf = kind => [...S.routines.values()].filter(r=>kindOf(r)===kind);
 function ensureRoutines(){
   if (!S.loaded) return;
   const d = today();
+  // clean up leftovers of routines that were deleted earlier (unfinished copies with no routine behind them)
+  [...S.tasks.values()].filter(t=>t.routine && !S.routines.has(t.routine) && !t.done).forEach(t=>dropTask(t.id));
   S.routines.forEach(r=>{
     if (r.start && r.start > d) return;
     if (!ruleMatch(r.rule, d)) return;
