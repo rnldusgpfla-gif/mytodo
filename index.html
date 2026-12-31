@@ -76,6 +76,8 @@ body{display:flex;flex-direction:column;overflow:hidden}
 .tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding-inline:16px}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;border:0;background:none;padding:8px 9px 10px;font-size:15px;color:var(--fg-2);display:flex;align-items:center;gap:6px;position:relative;white-space:nowrap}
+.tab[data-tab="week"]{position:sticky;left:0;z-index:2;background:var(--bg);padding-right:12px;margin-right:2px;font-weight:600}
+.tab[data-tab="week"][aria-selected="true"]{color:var(--fg)}
 .wkstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:2px max(10px,env(safe-area-inset-left,0px)) 6px}
 .wkd{border:0;background:none;color:var(--fg-2);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;border-radius:14px;min-width:0}
 .wkd .w{font-size:12.5px;color:var(--fg-3)}
@@ -970,10 +972,10 @@ function renderTabs(){
     : S.view===id;
   // a small dot in the drawer's color sits left of each name (내일 shares 오늘's color)
   const tab = (id, label) => h('button',{'data-tab':id, class: id==='daily' ? 'tab today' : 'tab', role:'tab', 'aria-selected':String(sel(id)), onclick:()=>go(id)},
-    h('span',{class:'tdot', style:`--c:${cvar(id==='tomorrow' || id==='week' ? 'daily' : id)}`}), label);
+    id==='week' ? null : h('span',{class:'tdot', style:`--c:${cvar(id==='tomorrow' ? 'daily' : id)}`}), label);
+  nav.append(tab('week', '주간'));
   nav.append(tab('daily', info('daily').name, c.daily));
   nav.append(tab('tomorrow', '내일', all().filter(x=>x.folder==='daily' && x.date===tmr && !x.done && !notTodo(x)).length));
-  nav.append(tab('week', '주간'));
   folderIds().filter(f=>f!=='daily').forEach(f => nav.append(tab(f, info(f).name, c[f])));
 }
 
@@ -1107,6 +1109,8 @@ function renderDaily(main){
 /* 주간: Mon–Sun strip on top (dots = open tasks that day), the picked day's list underneath */
 const WK = ['월','화','수','목','금','토','일'];
 const mondayOf = s => addDays(s, -((parse(s).getDay()+6)%7));
+// moving to another week selects its Monday (or today, when that week is this one)
+const pickInWeek = mon => mondayOf(today())===mon ? today() : mon;
 function renderWeek(main){
   const d = S.viewDate, t = today(), mon = mondayOf(d), sun = addDays(mon,6);
   const thisWeek = mondayOf(t)===mon;
@@ -1116,8 +1120,8 @@ function renderWeek(main){
     h('h2',null, title, thisWeek ? h('span',{class:'pillbtn'}, '이번 주') : null),
     h('div',{class:'acts'},
       !thisWeek ? h('button',{class:'txtbtn', onclick:()=>{ S.viewDate = t; render(); }}, '이번 주') : null,
-      h('button',{class:'ib', 'aria-label':'지난 주', html:ICON.left, onclick:()=>{ S.viewDate = addDays(d,-7); render(); }}),
-      h('button',{class:'ib', 'aria-label':'다음 주', html:ICON.right, onclick:()=>{ S.viewDate = addDays(d,7); render(); }}))));
+      h('button',{class:'ib', 'aria-label':'지난 주', html:ICON.left, onclick:()=>{ S.viewDate = pickInWeek(addDays(mon,-7)); render(); }}),
+      h('button',{class:'ib', 'aria-label':'다음 주', html:ICON.right, onclick:()=>{ S.viewDate = pickInWeek(addDays(mon,7)); render(); }}))));
   const strip = h('div',{class:'wkstrip', role:'group', 'aria-label':'이번 주 요일'});
   for (let i=0;i<7;i++){
     const day = addDays(mon,i);
