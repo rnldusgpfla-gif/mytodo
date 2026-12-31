@@ -698,12 +698,12 @@ function swipeToToday(id){
   putTask(moveTask(t, 'today')); render();
   undoToast('오늘 할 일로 꺼냈어요', before);
 }
-function swipeToSomeday(id){
+function swipeToAsap(id){
   const t = S.tasks.get(id); if (!t || isDivider(t)) return;
-  if (isRemoved('someday')){ swipeToNextDay(id); return; }   // drawer was deleted: fall back to tomorrow
+  if (isRemoved('asap')){ swipeToNextDay(id); return; }   // drawer was deleted: fall back to tomorrow
   const before = snap([id]);
-  putTask(moveTask(t, 'someday')); render();
-  undoToast(`${info('someday').name}로 보냈어요`, before);
+  putTask(moveTask(t, 'asap')); render();
+  undoToast(`${info('asap').name}로 보냈어요`, before);
 }
 function swipeToNextDay(id){
   const t = S.tasks.get(id); if (!t || isDivider(t)) return;
@@ -1016,7 +1016,7 @@ function listBlock({id, folder, date, project, items, add=true, liOpts={}}){
   if (addRow) ul.append(addRow);   // add row sits on top; new items land right under it
   open.forEach(t => ul.append(isDivider(t) ? dividerLi(t) : taskLi(t, liOpts)));
   const isDaily = folder==='daily';
-  attachGestures(ul, {onSwipe: isDaily ? swipeToSomeday : swipeToToday, swipeLabel: isDaily ? (isRemoved('someday') ? '다음 날로' : info('someday').name+'로') : '오늘로'});
+  attachGestures(ul, {onSwipe: isDaily ? swipeToAsap : swipeToToday, swipeLabel: isDaily ? (isRemoved('asap') ? '다음 날로' : info('asap').name+'로') : '오늘로'});
   frag.append(ul);
   if (done.length){
     const k = 'done:'+id, isOpen = S.openDone[k] ?? (folder==='daily');  // today's finished items start unfolded
