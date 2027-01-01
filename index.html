@@ -1309,8 +1309,11 @@ function renderRoutines(main, kind='routine'){
   inp.addEventListener('keydown', e=>{
     if (e.key==='Enter' && !e.isComposing){
       e.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.value='';
-      const r = {id:'r'+uid(), kind, title:v, star:false, rule:{type:'daily'}, start:today(), createdAt:Date.now()};
-      putRoutine(r); render(); openRoutineSheet(r.id);
+      // added straight away (daily from today, at the top) — tap it afterwards to pick days and a color
+      const first = Math.min(0, ...repeatsOf(kind).map(rord)) - 1;
+      const r = {id:'r'+uid(), kind, title:v, star:false, rule:{type:'daily'}, start:today(), createdAt:Date.now(), order:first};
+      putRoutine(r); ensureRoutines(); render();
+      toast(`${R ? '루틴' : '반복 할 일'}을 추가했어요 · 눌러서 요일·색을 정해요`);
     }
   });
   const routineAdd = h('li',{class:'addrow'}, h('label',{class:'chk', for:inp.id, 'aria-hidden':'true'}, h('span',{class:'box'})), inp);
@@ -1324,7 +1327,7 @@ function renderRoutines(main, kind='routine'){
     ids.forEach((id,i)=>{ const r = S.routines.get(id); if (r && r.order!==i) putRoutine({...r, order:i}); });
     render();
   }});
-  ul.append(routineAdd);
+  ul.prepend(routineAdd);
   main.append(ul);
   if (!repeatsOf(kind).length) main.append(h('p',{class:'hint'}, R ? '예: 영양제 먹기(매일), 스트레칭(평일), 운동(매주 월·수·금). 못 해도 다음 날로 넘어가지 않아요.'
                                                                 : '예: 분리수거(매주 화), 관리비 내기(매월 25일). 못 하면 다른 할 일처럼 다음 날 어디로 보낼지 물어봐요.'));
