@@ -183,22 +183,22 @@ li.addrow input:focus{outline:none}
 .sectlabel .cnt{font-weight:500;color:var(--fg-3);font-variant-numeric:tabular-nums}
 .sectlabel.routine{border-top:1px solid var(--line);margin-top:10px;padding-top:12px}
 .box.round{border-radius:50%}
-.tasks.routines .chk input:checked + .box{background:var(--routine);border-color:var(--routine)}
+.tasks.routines .chk input:checked + .box{background:var(--rc,var(--routine));border-color:var(--rc,var(--routine))}
 .tasks.routines li.done .txt{text-decoration:none;color:var(--fg-3)}
-.streak{flex:none;font-size:12px;font-weight:600;color:var(--routine);padding-right:12px;min-width:44px;text-align:right}
+.streak{flex:none;font-size:12px;font-weight:600;color:var(--rc,var(--routine));padding-right:12px;min-width:44px;text-align:right}
 .rlink{border:0;background:none;padding:0;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:2px}
 .rtrack{padding:10px 0 14px;border-bottom:1px solid var(--line)}
 .rhead{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .rtitle{border:0;background:none;padding:0;text-align:left;font-size:var(--fs);font-weight:600;color:var(--fg)}
 .rnums{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--fg-2)}
-.rnums b{color:var(--routine);font-weight:700;font-variant-numeric:tabular-nums;margin-right:1px}
+.rnums b{color:var(--rc,var(--routine));font-weight:700;font-variant-numeric:tabular-nums;margin-right:1px}
 .grasswrap{display:flex;gap:6px;overflow-x:auto}
 .grassdays{display:grid;grid-template-rows:repeat(7,13px);gap:3px;font-size:9.5px;color:var(--fg-3);line-height:13px}
 .grass{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;width:max-content}
 .grass i, .legend i{display:block;width:13px;height:13px;border-radius:3px;background:var(--pill)}
-.grass i.on, .legend i.on{background:var(--routine)}
+.grass i.on, .legend i.on{background:var(--rc,var(--routine))}
 .grass i.off, .legend i.off{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
-.grass i.wait{background:var(--routine-soft)}
+.grass i.wait{background:color-mix(in srgb,var(--rc,var(--routine)) 28%,transparent)}
 .grass i.none{background:transparent}
 .grass i.now{outline:1.5px solid var(--fg);outline-offset:1px}
 .legend{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-3);padding:12px 0}
@@ -1142,6 +1142,8 @@ function renderWeek(main){
   renderRoutineSection(main, d);
 }
 /* routines: show up on their days, never carried over, tracked by day */
+const rcol = r => (r && r.c) ? cssc(r.c) : 'var(--routine)';   // a routine's own color
+const rord = r => (r.order ?? r.createdAt ?? 0);
 function routinesOn(d){
   return repeatsOf('routine').filter(r => (!r.start || r.start <= d) && ruleMatch(r.rule, d)).sort((a,b)=>(a.order ?? a.createdAt ?? 0)-(b.order ?? b.createdAt ?? 0));
 }
@@ -1150,7 +1152,7 @@ function renderRoutineSection(main, d){
   const byR = new Map(inst.map(t=>[t.routine, t]));
   const rows = [];
   // today or earlier: the day's own entries; later days: what will come in
-  const list = d <= today() ? [...inst.map(t=>S.routines.get(t.routine)).filter(Boolean), ...inst.filter(t=>!S.routines.get(t.routine)).map(t=>({id:t.routine, title:t.title, rule:null, gone:true}))]
+  const list = d <= today() ? [...inst.map(t=>S.routines.get(t.routine)).filter(Boolean).sort((a,b)=>rord(a)-rord(b)), ...inst.filter(t=>!S.routines.get(t.routine)).map(t=>({id:t.routine, title:t.title, rule:null, gone:true}))]
                             : routinesOn(d);
   const seen = new Set();
   list.forEach(r=>{ if (seen.has(r.id)) return; seen.add(r.id); rows.push(r); });
@@ -1159,7 +1161,7 @@ function renderRoutineSection(main, d){
   rows.forEach(r=>{
     const t = byR.get(r.id);
     const cid = 'rc-'+r.id+'-'+d;
-    ul.append(h('li',{class: t && t.done ? 'done' : null},
+    ul.append(h('li',{class: t && t.done ? 'done' : null, style:`--rc:${rcol(r)}`},
       t ? h('label',{class:'chk', for:cid},
             h('input',{type:'checkbox', id:cid, checked:!!t.done, onchange:()=>toggleDone(t.id), 'aria-label':(t.done?'완료 취소: ':'완료: ')+r.title}),
             h('span',{class:'box round', html:ICON.check}))
@@ -1226,7 +1228,7 @@ function renderRoutineTracking(main){
       else if (ds === t) cls = 'wait';
       grid.append(h('i',{class: cls + (ds===t ? ' now' : ''), title:`${md(ds)}${cls==='on'?' · 함':cls==='off'?' · 쉬는 날':cls==='wait'?' · 아직':cls==='none'?'':' · 안 함'}`}));
     }
-    main.append(h('section',{class:'rtrack'},
+    main.append(h('section',{class:'rtrack', style:`--rc:${rcol(r)}`},
       h('div',{class:'rhead'},
         h('button',{class:'rtitle', onclick:()=>openRoutineSheet(r.id)}, r.title, h('span',{class:'when'}, ruleText(r.rule))),
         h('div',{class:'rnums'},
@@ -1302,6 +1304,7 @@ function renderRoutines(main, kind='routine'){
   main.append(h('div',{class:'shead'}, h('h2',null, R ? '루틴' : '반복 할 일', h('small',null, R ? '할 일 아래 루틴 칸에 나와요' : '정한 날마다 할 일로 들어와요')),
     R ? h('div',{class:'acts'}, h('button',{class:'txtbtn', style:'color:var(--routine)', onclick:()=>go('rtrack')}, '트래킹 보기')) : null));
   const ul = h('ul',{class:'tasks'});
+  if (repeatsOf(kind).length > 1) main.append(h('p',{class:'hint', style:'padding:0 16px 4px'}, '길게 눌러서 끌면 순서를 바꿀 수 있어요. 할 일 아래 루틴 칸에도 같은 순서로 나와요.'));
   const inp = h('input',{id:'add-'+kind, type:'text', placeholder: R ? '루틴 추가' : '반복할 일 추가', autocomplete:'off', enterkeyhint:'enter', 'aria-label': R ? '루틴 추가' : '반복할 일 추가'});
   inp.addEventListener('keydown', e=>{
     if (e.key==='Enter' && !e.isComposing){
@@ -1311,12 +1314,16 @@ function renderRoutines(main, kind='routine'){
     }
   });
   const routineAdd = h('li',{class:'addrow'}, h('label',{class:'chk', for:inp.id, 'aria-hidden':'true'}, h('span',{class:'box'})), inp);
-  repeatsOf(kind).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(r=>{
-    ul.append(h('li',{class: r.star ? 'starred' : null},
-      h('span',{class:'chk', style:`color:var(${R ? '--routine' : '--accent'})`, html:ICON.repeat.replace('<svg','<svg width="20" height="20"')}),
-      h('button',{class:'ttl', onclick:()=>openRoutineSheet(r.id)}, h('span',{class:'txt'}, r.title), h('span',{class:'meta'}, ruleText(r.rule))),
+  repeatsOf(kind).sort((a,b)=>rord(a)-rord(b)).forEach(r=>{
+    ul.append(h('li',{class: r.star ? 'starred' : null, 'data-id':r.id},
+      h('span',{class:'chk', style:`color:${r.c ? rcol(r) : `var(${R ? '--routine' : '--accent'})`}`, html:ICON.repeat.replace('<svg','<svg width="20" height="20"')}),
+      h('button',{class:'ttl', onclick:()=>{ if (Date.now()-lastGesture < 400) return; openRoutineSheet(r.id); }}, h('span',{class:'txt'}, r.title), h('span',{class:'meta'}, ruleText(r.rule))),
       h('span',{class:'star', html: r.star ? ICON.starFill : '', style: r.star ? 'color:var(--star)' : null})));
   });
+  attachGestures(ul, {noSwipe:true, onReorder:(m, prev, next, ids)=>{
+    ids.forEach((id,i)=>{ const r = S.routines.get(id); if (r && r.order!==i) putRoutine({...r, order:i}); });
+    render();
+  }});
   ul.append(routineAdd);
   main.append(ul);
   if (!repeatsOf(kind).length) main.append(h('p',{class:'hint'}, R ? '예: 영양제 먹기(매일), 스트레칭(평일), 운동(매주 월·수·금). 못 해도 다음 날로 넘어가지 않아요.'
@@ -1587,6 +1594,8 @@ function openRoutineSheet(rid){
       h('div',{class:'titlein'}, titleIn,
         h('button',{class:'star', 'aria-pressed':String(!!r.star), 'aria-label': r.star?'중요 표시 해제':'중요 표시', html:ICON.star, onclick:()=>{ saveTitle(); putRoutine({...S.routines.get(rid), star:!r.star}); draw(); }})),
       ruleEditor(r.rule, r.start || today(), nr=>{ saveTitle(); putRoutine({...S.routines.get(rid), rule:nr}); draw(); }, false),
+      h('div',{class:'field'}, h('span',null,'색'), swatchPicker(r.c || '--routine-pick', c=>{ saveTitle(); putRoutine({...S.routines.get(rid), c}); }),
+        r.c ? h('button',{class:'txtbtn', type:'button', style:'color:var(--fg-2);align-self:flex-start;padding-left:0', onclick:()=>{ saveTitle(); putRoutine({...S.routines.get(rid), c:null}); draw(); }}, '기본 초록으로') : null),
       h('p',{class:'hint', style:'padding:0'}, RK ? '정한 날마다 할 일 아래 루틴 칸에 나와요. 못 해도 다음 날로 넘어가지 않고, 한 날은 트래킹에 남아요.' : '정한 날마다 할 일로 들어와요. 못 하면 다른 할 일처럼 다음 날 어디로 보낼지 물어봐요.'),
       h('div',{class:'row'},
         h('button',{class:'btn danger', type:'button', onclick:()=>{
